@@ -1,0 +1,17 @@
+# Build artifacts
+Makefile
+*.o
+moc_*.cpp
+qrc_*.cpp
+harbour-mattscheibe
+RPMS/
+documentation.list
+translations/*.qm
+.sfdk/
+
+# Qt Creator
+*.pro.user
+*.pro.user.*
+
+# Claude Code
+.claude/

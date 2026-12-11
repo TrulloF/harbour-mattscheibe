@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+X-Nemo-Application-Type=silica-qt5
+Icon=harbour-mattscheibe
+Exec=harbour-mattscheibe
+Name=Mattscheibe
+Comment=Live TV and Mediatheken of the German public broadcasters
+Comment[de]=Live-TV und Mediatheken der öffentlich-rechtlichen Sender
+
+[X-Sailjail]
+OrganizationName=org.tplabs
+ApplicationName=harbour-mattscheibe
+Permissions=Internet;Audio;Videos
