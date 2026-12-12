@@ -23,6 +23,7 @@ ApplicationWindow {
         property bool preferClearSpeech: false     // pick the "Klare Sprache" track of live streams if there is one
         property bool subtitles: false             // show subtitles (UT button in the player)
         property bool enhanceSpeech: false         // FFmpeg dialoguenhance: lift the centre (speech) of stereo sound
+        property bool keepNotchClear: true         // black bars beside the camera notch instead of video under it
     }
 
     Notification {

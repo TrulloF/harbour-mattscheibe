@@ -21,6 +21,7 @@ Page {
 
     property bool controlsVisible: true
     property bool resumed: false
+    readonly property int notchMargin: settings.keepNotchClear ? Screen.topCutout.height : 0
     property string errorText: ""
     property var trackNames: []          // audio rendition names from the HLS playlist, in mpv's track order
     property bool trackChosen: false
@@ -149,7 +150,16 @@ Page {
 
     MpvPlayer {
         id: player
-        anchors.fill: parent
+        anchors {
+            fill: parent
+            // Optionally keep the video clear of the camera notch: the same
+            // margin on both sides keeps the picture centred, and mpv
+            // letterboxes it with the black background behind.
+            leftMargin: page.isLandscape ? page.notchMargin : 0
+            rightMargin: page.isLandscape ? page.notchMargin : 0
+            topMargin: page.isPortrait ? page.notchMargin : 0
+            bottomMargin: page.isPortrait ? page.notchMargin : 0
+        }
         onFileLoaded: { page.errorText = ""; tryResume(); applySubtitles() }
         onSeekableChanged: tryResume()
         onDurationChanged: tryResume()

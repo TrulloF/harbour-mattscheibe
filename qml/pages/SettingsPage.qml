@@ -53,6 +53,15 @@ Page {
                 onClicked: settings.enhanceSpeech = !settings.enhanceSpeech
             }
 
+            SectionHeader { text: "Bild" }
+
+            TextSwitch {
+                text: "Kamera-Aussparung freihalten"
+                description: "Lässt neben der Kamera einen schwarzen Rand frei, links und rechts gleich breit, damit die Kamera nichts vom Bild verdeckt. Aus: das Bild nutzt den ganzen Bildschirm. Gilt sofort."
+                checked: settings.keepNotchClear
+                onClicked: settings.keepNotchClear = !settings.keepNotchClear
+            }
+
             SectionHeader { text: "Mediathek" }
 
             ComboBox {
