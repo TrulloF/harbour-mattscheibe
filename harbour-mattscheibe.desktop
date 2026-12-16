@@ -8,6 +8,6 @@ Comment=Live TV and Mediatheken of the German public broadcasters
 Comment[de]=Live-TV und Mediatheken der öffentlich-rechtlichen Sender
 
 [X-Sailjail]
-OrganizationName=org.tplabs
+OrganizationName=io.github.trullof
 ApplicationName=harbour-mattscheibe
 Permissions=Internet;Audio;Videos
