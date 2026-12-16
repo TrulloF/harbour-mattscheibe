@@ -2,6 +2,7 @@ import QtQuick 2.0
 import Sailfish.Silica 1.0
 import harbour.mattscheibe 1.0
 import Nemo.KeepAlive 1.2
+import Nemo.Configuration 1.0
 import "../util.js" as Util
 
 Page {
@@ -22,6 +23,33 @@ Page {
     property bool controlsVisible: true
     property bool resumed: false
     readonly property int notchMargin: settings.keepNotchClear ? Screen.topCutout.height : 0
+    // The system notch band (sfos-notchband) already blacks out the strip
+    // beside the camera. Then only that side needs a margin, and the video
+    // uses everything else, up to the opposite screen edge.
+    readonly property int notchBand: (notchBandSetting.value && Screen.hasCutouts)
+                                     ? Screen.topCutout.y + Screen.topCutout.height : 0
+    // Margins of the video per side. The notch is at the physical top:
+    // left in Landscape, right in LandscapeInverted, bottom in PortraitInverted.
+    function videoMargin(side) {
+        if (notchBand > 0)
+            return side === notchSide ? notchBand : 0
+        return (side === notchSide || side === oppositeSide) ? notchMargin : 0
+    }
+    // Controls only need to avoid the notch side (the band covers more of it).
+    function controlMargin(side) {
+        if (side !== notchSide || !Screen.hasCutouts) return 0
+        return notchBand > 0 ? notchBand : Screen.topCutout.height
+    }
+    readonly property string notchSide: orientation === Orientation.Landscape ? "left"
+                                      : orientation === Orientation.LandscapeInverted ? "right"
+                                      : orientation === Orientation.PortraitInverted ? "bottom" : "top"
+    readonly property string oppositeSide: ({ left: "right", right: "left", top: "bottom", bottom: "top" })[notchSide]
+
+    ConfigurationValue {
+        id: notchBandSetting
+        key: "/desktop/lipstick-jolla-home/notchband/enabled"
+        defaultValue: false
+    }
     property string errorText: ""
     property var trackNames: []          // audio rendition names from the HLS playlist, in mpv's track order
     property bool trackChosen: false
@@ -152,13 +180,14 @@ Page {
         id: player
         anchors {
             fill: parent
-            // Optionally keep the video clear of the camera notch: the same
-            // margin on both sides keeps the picture centred, and mpv
-            // letterboxes it with the black background behind.
-            leftMargin: page.isLandscape ? page.notchMargin : 0
-            rightMargin: page.isLandscape ? page.notchMargin : 0
-            topMargin: page.isPortrait ? page.notchMargin : 0
-            bottomMargin: page.isPortrait ? page.notchMargin : 0
+            // Keep the video clear of the camera notch: without the system
+            // notch band the same margin on both sides keeps the picture
+            // centred; with the band only the band's side is left out.
+            // mpv letterboxes the rest with the black background behind.
+            leftMargin: page.videoMargin("left")
+            rightMargin: page.videoMargin("right")
+            topMargin: page.videoMargin("top")
+            bottomMargin: page.videoMargin("bottom")
         }
         onFileLoaded: { page.errorText = ""; tryResume(); applySubtitles() }
         onSeekableChanged: tryResume()
@@ -233,7 +262,14 @@ Page {
 
     Item {
         id: controls
-        anchors.fill: parent
+        anchors {
+            fill: parent
+            // keep the controls clear of the camera cutout and the system notch band
+            leftMargin: page.controlMargin("left")
+            rightMargin: page.controlMargin("right")
+            topMargin: page.controlMargin("top")
+            bottomMargin: page.controlMargin("bottom")
+        }
         opacity: controlsVisible ? 1 : 0
         visible: opacity > 0
         Behavior on opacity { FadeAnimation { } }
@@ -252,7 +288,7 @@ Page {
             id: topColumn
             x: Theme.horizontalPageMargin
             y: Theme.paddingLarge
-            width: parent.width - 2 * x - closeButton.width
+            width: parent.width - 2 * x - closeButton.width - fillButton.width
             spacing: Theme.paddingSmall
 
             Label {
@@ -323,6 +359,21 @@ Page {
             }
             icon.source: "image://theme/icon-m-dismiss?white"
             onClicked: pageStack.pop()
+        }
+
+        // Einpassen → Ausfüllen → Strecken
+        IconButton {
+            id: fillButton
+            anchors {
+                right: closeButton.left
+                top: closeButton.top
+            }
+            icon.source: "image://theme/icon-m-scale?white"
+            onClicked: {
+                player.fillMode = (player.fillMode + 1) % 3
+                fillHint.show()
+                showControls()
+            }
         }
 
         // --- centre: transport ----------------------------------------------
@@ -444,6 +495,34 @@ Page {
                 font.pixelSize: Theme.fontSizeExtraSmall
                 text: "−" + Util.clock(player.duration - (seekSlider.down ? seekSlider.value : player.position))
             }
+        }
+    }
+
+    Label {
+        id: fillHint
+        function show() {
+            opacity = 1
+            fillHintTimer.restart()
+        }
+        anchors {
+            horizontalCenter: parent.horizontalCenter
+            top: parent.top
+            topMargin: parent.height / 4
+        }
+        opacity: 0
+        visible: opacity > 0
+        color: "white"
+        style: Text.Outline
+        styleColor: "black"
+        font.pixelSize: Theme.fontSizeLarge
+        text: player.fillMode === MpvPlayer.Crop ? "Ausfüllen"
+            : player.fillMode === MpvPlayer.Stretch ? "Strecken"
+            : "Einpassen"
+        Behavior on opacity { FadeAnimation { } }
+        Timer {
+            id: fillHintTimer
+            interval: 1200
+            onTriggered: fillHint.opacity = 0
         }
     }
 
