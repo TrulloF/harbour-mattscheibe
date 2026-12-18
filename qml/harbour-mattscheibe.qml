@@ -3,6 +3,7 @@ import Sailfish.Silica 1.0
 import Nemo.Configuration 1.0
 import Nemo.Notifications 1.0
 import "pages"
+import "components"
 import "util.js" as Util
 
 ApplicationWindow {
@@ -25,6 +26,8 @@ ApplicationWindow {
         property bool enhanceSpeech: false         // FFmpeg dialoguenhance: lift the centre (speech) of stereo sound
         property bool keepNotchClear: true         // black bars beside the camera notch instead of video under it
     }
+
+    FileActions { id: fileActions } // copy, move, delete
 
     Notification {
         id: notification

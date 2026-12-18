@@ -22,6 +22,12 @@ QString srtName(const QString &file)
     const QFileInfo fi(file);
     return fi.path() + QLatin1Char('/') + fi.completeBaseName() + QStringLiteral(".srt");
 }
+
+// file on a memory card (/run/media/<user>/<card>/...) that is not inserted
+bool cardMissing(const QString &file)
+{
+    return file.startsWith(QLatin1String("/run/media/")) && !QFileInfo(file.section(QLatin1Char('/'), 0, 4)).isDir();
+}
 } // namespace
 
 Downloads::Downloads(QObject *parent)
@@ -216,6 +222,18 @@ void Downloads::remove(const QString &id)
     emit itemsChanged();
 }
 
+void Downloads::fileMoved(const QString &file, const QString &target)
+{
+    for (Item &i : m_items) {
+        if (i.file == file && i.state == Done) {
+            i.file = target;
+            save();
+            emit itemsChanged();
+            return;
+        }
+    }
+}
+
 void Downloads::schedule()
 {
     int running = 0;
@@ -391,9 +409,9 @@ void Downloads::load()
         if (i.id.isEmpty())
             continue;
         if (i.state == Done) {
-            if (!QFileInfo::exists(i.file))
+            if (!QFileInfo::exists(i.file) && !cardMissing(i.file))
                 continue; // deleted outside the app
-            i.received = QFileInfo(i.file).size();
+            i.received = i.total;
         } else {
             if (i.state == Running || i.state == Queued)
                 i.state = Paused;

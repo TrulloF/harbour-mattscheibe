@@ -10,4 +10,4 @@ Comment[de]=Live-TV und Mediatheken der öffentlich-rechtlichen Sender
 [X-Sailjail]
 OrganizationName=io.github.trullof
 ApplicationName=harbour-mattscheibe
-Permissions=Internet;Audio;Videos
+Permissions=Internet;Audio;UserDirs;RemovableMedia

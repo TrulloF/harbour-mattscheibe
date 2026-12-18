@@ -18,6 +18,7 @@
 #include "mpvobject.h"
 #include <clocale>
 #include "downloads.h"
+#include "filejobs.h"
 #include "library.h"
 #include "subtitles.h"
 
@@ -73,11 +74,18 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
     Downloads downloads;
     Subtitles subtitles;
     downloads.setSubtitles(&subtitles);
+    FileJobs fileJobs;
+    QObject::connect(&fileJobs, &FileJobs::finished, &downloads,
+                     [&downloads](const QString &op, const QString &path, const QString &target, bool ok) {
+        if (ok && op == QLatin1String("move"))
+            downloads.fileMoved(path, target);
+    });
 
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     view->rootContext()->setContextProperty(QStringLiteral("library"), &library);
     view->rootContext()->setContextProperty(QStringLiteral("downloads"), &downloads);
     view->rootContext()->setContextProperty(QStringLiteral("subtitles"), &subtitles);
+    view->rootContext()->setContextProperty(QStringLiteral("fileJobs"), &fileJobs);
     view->setSource(SailfishApp::pathToMainQml());
     view->showFullScreen();
 

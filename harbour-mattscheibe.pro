@@ -18,12 +18,16 @@ SOURCES += src/harbour-mattscheibe.cpp \
     src/mpvobject.cpp \
     src/downloads.cpp \
     src/library.cpp \
-    src/subtitles.cpp
+    src/subtitles.cpp \
+    src/filejobs.cpp \
+    src/fileops.cpp
 
 HEADERS += src/mpvobject.h \
     src/downloads.h \
     src/library.h \
-    src/subtitles.h
+    src/subtitles.h \
+    src/filejobs.h \
+    src/fileops.h
 
 DISTFILES += qml/harbour-mattscheibe.qml \
     qml/*.js \

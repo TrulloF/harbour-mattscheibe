@@ -43,6 +43,9 @@ public:
     Q_INVOKABLE QString localFile(const QString &id) const; // only for finished downloads
     Q_INVOKABLE QString localSubtitle(const QString &id) const; // SRT next to the video, if any
 
+    // a finished download was moved, its subtitle with it
+    void fileMoved(const QString &file, const QString &target);
+
     // Also fetches missing subtitles of earlier downloads.
     void setSubtitles(Subtitles *subtitles);
 

@@ -125,7 +125,8 @@ Page {
                                 switch (page.downloadState) {
                                 case 0:
                                 case 1: downloads.pause(video.id); break
-                                case 2: Remorse.popupAction(page, "Download gelöscht", function() { downloads.remove(video.id) }); break
+                                case 2: fileActions.remove(page, downloads.localFile(video.id) || video.id, video.title,
+                                                          function() { downloads.remove(video.id) }); break
                                 case 3:
                                 case 4: downloads.resume(video.id); break
                                 default: app.startDownload(video, page.quality)

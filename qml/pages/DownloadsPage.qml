@@ -6,6 +6,19 @@ Page {
     id: page
     allowedOrientations: Orientation.All
 
+    // Not inside the context menu: it is gone when the countdown ends, and with
+    // it everything the function refers to.
+    function removeLater(entry) {
+        var id = entry.id
+        fileActions.remove(page, entry.file, entry.title, function() { downloads.remove(id) })
+    }
+
+    // named only for videos moved out of the download folder
+    function movedTo(file) {
+        var folder = file.substring(0, file.lastIndexOf("/"))
+        return folder === downloads.folder ? "" : " · " + folder.substring(folder.lastIndexOf("/") + 1)
+    }
+
     SilicaListView {
         id: list
         anchors.fill: parent
@@ -55,7 +68,7 @@ Page {
                         switch (entry.state) {
                         case 0: return "Wartet"
                         case 1: return Math.round(entry.progress * 100) + " % · " + amount
-                        case 2: return "Fertig · " + Util.size(entry.total)
+                        case 2: return "Fertig · " + Util.size(entry.total) + page.movedTo(entry.file)
                         case 3: return "Fehler: " + entry.error + " · zum Fortsetzen tippen"
                         case 4: return "Angehalten · " + amount + " · zum Fortsetzen tippen"
                         }
@@ -101,11 +114,18 @@ Page {
                         onClicked: downloads.resume(entry.id)
                     }
                     MenuItem {
+                        visible: entry.state === 2
+                        text: "Kopieren"
+                        onClicked: fileActions.transfer(entry.file, false, entry.subtitleFile ? [entry.subtitleFile] : [])
+                    }
+                    MenuItem {
+                        visible: entry.state === 2
+                        text: "Verschieben"
+                        onClicked: fileActions.transfer(entry.file, true, entry.subtitleFile ? [entry.subtitleFile] : [])
+                    }
+                    MenuItem {
                         text: entry.state === 2 ? "Löschen" : "Abbrechen"
-                        onClicked: {
-                            var id = entry.id
-                            item.remorseDelete(function() { downloads.remove(id) })
-                        }
+                        onClicked: page.removeLater(entry)
                     }
                 }
             }
