@@ -3,6 +3,7 @@ import Sailfish.Silica 1.0
 import harbour.mattscheibe 1.0
 import Nemo.KeepAlive 1.2
 import Nemo.Configuration 1.0
+import "../components"
 import "../util.js" as Util
 
 Page {
@@ -145,12 +146,13 @@ Page {
 
     // Names of the audio renditions (EXT-X-MEDIA) of the first audio group.
     // FFmpeg creates the audio streams in this order.
+    Http { id: http }
+
     function loadTrackNames() {
-        var xhr = new XMLHttpRequest()
-        xhr.onreadystatechange = function() {
-            if (xhr.readyState !== XMLHttpRequest.DONE || xhr.status !== 200) return
+        http.send("GET", page.source, null, function(status, text) {
+            if (status !== 200) return
             var names = [], group = null
-            var lines = xhr.responseText.split(/\r?\n/)
+            var lines = text.split(/\r?\n/)
             for (var i = 0; i < lines.length; i++) {
                 var l = lines[i]
                 if (l.indexOf("#EXT-X-MEDIA:") !== 0 || !/TYPE=AUDIO/.test(l)) continue
@@ -161,9 +163,7 @@ Page {
             }
             page.trackNames = names
             chooseTrack()
-        }
-        xhr.open("GET", page.source)
-        xhr.send()
+        })
     }
 
     function showControls() {

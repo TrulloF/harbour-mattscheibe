@@ -53,14 +53,13 @@ Page {
         }
         if (settings.hideShortClips) body.duration_min = 300
 
-        var xhr = new XMLHttpRequest()
-        xhr.onreadystatechange = function() {
-            if (xhr.readyState !== 4 || rid !== requestId) return
+        http.send("POST", "https://mediathekviewweb.de/api/query", JSON.stringify(body), function(status, text) {
+            if (rid !== requestId) return
             loading = false
             var data = null
-            try { data = JSON.parse(xhr.responseText) } catch (e) { }
+            try { data = JSON.parse(text) } catch (e) { }
             if (!data || !data.result) {
-                errorText = "Suche fehlgeschlagen" + (xhr.status ? " (HTTP " + xhr.status + ")" : "")
+                errorText = "Suche fehlgeschlagen" + (status ? " (HTTP " + status + ")" : " (keine Antwort)")
                 return
             }
             errorText = ""
@@ -69,13 +68,12 @@ Page {
                 entries.append({ section: "", json: JSON.stringify(results[i]) })
             offset += results.length
             total = results.length > 0 ? data.result.queryInfo.totalResults : offset
-        }
-        xhr.open("POST", "https://mediathekviewweb.de/api/query")
-        xhr.setRequestHeader("Content-Type", "text/plain")
-        xhr.send(JSON.stringify(body))
+        })
     }
 
     property string errorText: ""
+
+    Http { id: http }
 
     Timer {
         id: debounce

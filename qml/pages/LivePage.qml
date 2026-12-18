@@ -13,18 +13,16 @@ Page {
     property var programs: ({})     // channel id -> [shows]
     property real now: Date.now()
 
+    Http { id: http }
+
     function get(url, callback) {
-        var xhr = new XMLHttpRequest()
-        xhr.onreadystatechange = function() {
-            if (xhr.readyState !== 4) return
+        http.send("GET", url, null, function(status, text) {
             var data = null
-            if (xhr.status === 200) {
-                try { data = JSON.parse(xhr.responseText) } catch (e) { }
+            if (status === 200) {
+                try { data = JSON.parse(text) } catch (e) { }
             }
             callback(data)
-        }
-        xhr.open("GET", url)
-        xhr.send()
+        })
     }
 
     function loadStreams() {

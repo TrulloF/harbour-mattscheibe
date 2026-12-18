@@ -1,6 +1,6 @@
 Name:       harbour-mattscheibe
 Summary:    Live TV and Mediatheken of the German public broadcasters
-Version:    0.3.0
+Version:    0.3.1
 Release:    1
 Group:      Qt/Qt
 License:    GPLv3
@@ -73,27 +73,6 @@ for size in 86x86 108x108 128x128 172x172; do
         %{buildroot}%{_datadir}/icons/hicolor/${size}/apps/
 done
 
-
-%post
-# One-time move of the app's data from the old organization folder
-# (org.tplabs) to io.github.trullof: the sandbox only shows the app its own
-# folders, so the app itself cannot reach the old ones.
-for home in /home/*; do
-    for base in .local/share .config .cache; do
-        old="$home/$base/org.tplabs/harbour-mattscheibe"
-        newparent="$home/$base/io.github.trullof"
-        if [ -d "$old" ] && [ ! -e "$newparent/harbour-mattscheibe" ]; then
-            if [ ! -d "$newparent" ]; then
-                mkdir -p "$newparent"
-                chown "$(stat -c %u:%g "$home/$base/org.tplabs")" "$newparent" || :
-                chmod 700 "$newparent" || :
-            fi
-            mv "$old" "$newparent/harbour-mattscheibe" || :
-            rmdir "$home/$base/org.tplabs" 2>/dev/null || :
-        fi
-    done
-done
-exit 0
 
 %files
 %defattr(-,root,root,-)

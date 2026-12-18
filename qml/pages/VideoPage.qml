@@ -16,7 +16,8 @@ Page {
     readonly property bool bookmarked: library.revision >= 0 && library.isBookmarked(video.id)
     // re-evaluated whenever the download list changes
     readonly property int downloadState: downloads.items.length >= 0 ? downloads.state(video.id) : -1
-    readonly property real downloadProgress: downloads.items.length >= 0 ? downloads.progress(video.id) : 0
+    readonly property real downloadProgress: downloads.items.length >= 0 && downloads.progressTick >= 0
+                                              ? downloads.progress(video.id) : 0
 
     SilicaFlickable {
         anchors.fill: parent
@@ -24,7 +25,7 @@ Page {
 
         PullDownMenu {
             MenuItem {
-                visible: video.url_website !== undefined && video.url_website !== ""
+                visible: /^https?:\/\//i.test(video.url_website || "")
                 text: "Webseite öffnen"
                 onClicked: Qt.openUrlExternally(video.url_website)
             }

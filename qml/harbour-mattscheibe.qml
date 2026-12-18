@@ -58,7 +58,7 @@ ApplicationWindow {
     function playVideo(video, quality, fromStart) {
         var local = downloads.localFile(video.id)
         var source = local ? "file://" + local : Util.videoUrl(video, quality || settings.quality)
-        if (!source) return
+        if (!local && !/^https?:\/\//i.test(source)) return
         var start = fromStart ? 0 : library.position(video.id)
         pageStack.push(Qt.resolvedUrl("pages/PlayerPage.qml"), {
                            source: source,
@@ -72,6 +72,7 @@ ApplicationWindow {
     }
 
     function playLive(channel, url, show) {
+        if (!/^https?:\/\//i.test(url)) return
         pageStack.push(Qt.resolvedUrl("pages/PlayerPage.qml"), {
                            source: url,
                            title: channel.name,

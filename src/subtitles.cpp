@@ -337,7 +337,8 @@ void Subtitles::cleanCache()
 
 void Subtitles::fetch(const QString &url, const QString &target)
 {
-    if (url.isEmpty()) {
+    const QString scheme = QUrl(url).scheme();
+    if (scheme != QLatin1String("https") && scheme != QLatin1String("http")) {
         emit failed(url);
         return;
     }

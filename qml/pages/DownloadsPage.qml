@@ -33,6 +33,10 @@ Page {
             id: item
             readonly property var entry: modelData
             readonly property bool active: entry.state === 0 || entry.state === 1
+            // the numbers of a running download change without a new model
+            readonly property real received: downloads.progressTick >= 0 ? downloads.received(entry.id) : 0
+            readonly property real total: downloads.progressTick >= 0 ? downloads.total(entry.id) : 0
+            readonly property real progress: total > 0 ? received / total : 0
             contentHeight: column.height + 2 * Theme.paddingMedium
 
             Column {
@@ -64,10 +68,10 @@ Page {
                                              : (item.highlighted ? Theme.secondaryHighlightColor : Theme.secondaryColor)
                     truncationMode: TruncationMode.Fade
                     text: {
-                        var amount = Util.size(entry.received) + (entry.total > 0 ? " von " + Util.size(entry.total) : "")
+                        var amount = Util.size(item.received) + (item.total > 0 ? " von " + Util.size(item.total) : "")
                         switch (entry.state) {
                         case 0: return "Wartet"
-                        case 1: return Math.round(entry.progress * 100) + " % · " + amount
+                        case 1: return Math.round(item.progress * 100) + " % · " + amount
                         case 2: return "Fertig · " + Util.size(entry.total) + page.movedTo(entry.file)
                         case 3: return "Fehler: " + entry.error + " · zum Fortsetzen tippen"
                         case 4: return "Angehalten · " + amount + " · zum Fortsetzen tippen"
@@ -76,7 +80,7 @@ Page {
                     }
                 }
                 Rectangle {
-                    visible: entry.state !== 2 && entry.total > 0
+                    visible: entry.state !== 2 && item.total > 0
                     width: parent.width
                     height: Math.max(2, Math.round(Theme.paddingSmall / 2))
                     radius: height / 2
@@ -84,7 +88,7 @@ Page {
                     Rectangle {
                         height: parent.height
                         radius: parent.radius
-                        width: parent.width * Math.min(1, entry.progress)
+                        width: parent.width * Math.min(1, item.progress)
                         color: entry.state === 3 ? Theme.errorColor : Theme.highlightColor
                     }
                 }

@@ -12,6 +12,7 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QUrl>
 
 namespace {
 const int kMaxParallel = 2;
@@ -28,6 +29,25 @@ bool cardMissing(const QString &file)
 {
     return file.startsWith(QLatin1String("/run/media/")) && !QFileInfo(file.section(QLatin1Char('/'), 0, 4)).isDir();
 }
+
+bool webUrl(const QUrl &url)
+{
+    return url.isValid() && !url.host().isEmpty()
+            && (url.scheme() == QLatin1String("https") || url.scheme() == QLatin1String("http"));
+}
+
+// "bytes 100-199/200" and "bytes */200"; false if the header is missing or malformed
+bool contentRange(const QNetworkReply *reply, qint64 *first, qint64 *total)
+{
+    static const QRegularExpression re(QStringLiteral("^\\s*bytes\\s+(?:(\\d+)-\\d+|\\*)/(\\d+|\\*)\\s*$"),
+                                       QRegularExpression::CaseInsensitiveOption);
+    const QRegularExpressionMatch m = re.match(QString::fromLatin1(reply->rawHeader("Content-Range")));
+    if (!m.hasMatch())
+        return false;
+    *first = m.captured(1).isEmpty() ? -1 : m.captured(1).toLongLong();
+    *total = m.captured(2) == QLatin1String("*") ? 0 : m.captured(2).toLongLong();
+    return true;
+}
 } // namespace
 
 Downloads::Downloads(QObject *parent)
@@ -41,7 +61,10 @@ Downloads::Downloads(QObject *parent)
 
     m_notifyTimer.setSingleShot(true);
     m_notifyTimer.setInterval(500);
-    connect(&m_notifyTimer, &QTimer::timeout, this, [this]() { emit itemsChanged(); });
+    connect(&m_notifyTimer, &QTimer::timeout, this, [this]() {
+        ++m_progressTick;
+        emit progressChanged();
+    });
 
     load();
 }
@@ -102,6 +125,16 @@ double Downloads::progress(const QString &id) const
     return i.total > 0 ? double(i.received) / double(i.total) : 0;
 }
 
+double Downloads::received(const QString &id) const
+{
+    return m_items.contains(id) ? double(m_items[id].received) : 0;
+}
+
+double Downloads::total(const QString &id) const
+{
+    return m_items.contains(id) ? double(m_items[id].total) : 0;
+}
+
 QString Downloads::localFile(const QString &id) const
 {
     if (!m_items.contains(id) || m_items[id].state != Done)
@@ -155,7 +188,7 @@ QString Downloads::uniqueFileName(const QVariantMap &video) const
 void Downloads::start(const QVariantMap &video, const QString &url, const QString &quality)
 {
     const QString id = video.value(QStringLiteral("id")).toString();
-    if (id.isEmpty() || url.isEmpty())
+    if (id.isEmpty() || !webUrl(QUrl(url)))
         return;
     if (m_items.contains(id)) {
         resume(id);
@@ -267,8 +300,14 @@ void Downloads::run(Item &item)
     QNetworkRequest req{QUrl(item.url)};
     req.setAttribute(QNetworkRequest::FollowRedirectsAttribute, true);
     req.setRawHeader("User-Agent", "Mozilla/5.0 (Sailfish OS) Mattscheibe");
-    if (item.received > 0)
+    req.setRawHeader("Accept-Encoding", "identity");
+    if (item.received > 0) {
         req.setRawHeader("Range", "bytes=" + QByteArray::number(item.received) + '-');
+        // if the file on the server has changed, it sends the whole new one
+        if (!item.validator.isEmpty())
+            req.setRawHeader("If-Range", item.validator.toLatin1());
+    }
+    item.expected = 0;
 
     item.state = Running;
     item.error.clear();
@@ -284,14 +323,27 @@ void Downloads::run(Item &item)
             return;
         const int status = i.reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const qint64 length = i.reply->header(QNetworkRequest::ContentLengthHeader).toLongLong();
-        if (status == 200 && i.received > 0) {
-            // server ignored the Range request: start over
-            i.out->resize(0);
-            i.out->seek(0);
-            i.received = 0;
+        if (status == 200) {
+            if (i.received > 0) {
+                // no Range support, or the file has changed: start over
+                i.out->resize(0);
+                i.out->seek(0);
+                i.received = 0;
+            }
+            i.expected = qMax<qint64>(0, length);
+            const QByteArray modified = i.reply->rawHeader("Last-Modified"), etag = i.reply->rawHeader("ETag");
+            i.validator = QString::fromLatin1(!modified.isEmpty() ? modified
+                                              : etag.startsWith("W/") ? QByteArray() : etag);
+        } else if (status == 206) {
+            qint64 first = -1, total = 0;
+            if (contentRange(i.reply, &first, &total) && total > 0)
+                i.expected = total;
+            else if (length > 0)
+                i.expected = i.received + length;
         }
-        if (length > 0)
-            i.total = i.received + length;
+        if (i.expected > 0)
+            i.total = i.expected;
+        notifySoon();
     });
     emit itemsChanged();
 }
@@ -320,8 +372,24 @@ void Downloads::onReadyRead(const QString &id)
     if (!i.reply || !i.out)
         return;
     const int status = i.reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (status >= 400)
+    if (status != 200 && status != 206)
         return;
+    if (status == 206 && i.received == i.out->pos()) {
+        qint64 first = -1, total = 0;
+        if (contentRange(i.reply, &first, &total) && first >= 0 && i.reply->property("checked").isNull()
+                && first != i.received) {
+            // the server sends another part than asked for: it would damage the file
+            stopReply(i);
+            i.state = Failed;
+            i.error = QStringLiteral("Der Server hat einen falschen Teil der Datei geschickt");
+            save();
+            emit failed(id, i.video.value(QStringLiteral("title")).toString(), i.error);
+            emit itemsChanged();
+            schedule();
+            return;
+        }
+        i.reply->setProperty("checked", true);
+    }
     const QByteArray data = i.reply->readAll();
     if (i.out->write(data) != data.size()) {
         i.error = i.out->errorString();
@@ -346,29 +414,60 @@ void Downloads::onFinished(const QString &id)
     if (!r)
         return;
     const int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (r->error() == QNetworkReply::NoError && status < 400) {
+    if (r->error() == QNetworkReply::NoError && (status == 200 || status == 206)) {
         onReadyRead(id);
         if (!m_items.contains(id) || m_items[id].state != Running)
             return;
     }
-    const bool ok = r->error() == QNetworkReply::NoError && status < 400;
-    const QString err = ok ? QString() : (status >= 400 ? QStringLiteral("HTTP %1").arg(status) : r->errorString());
+    bool ok = r->error() == QNetworkReply::NoError && (status == 200 || status == 206);
+    QString err = ok ? QString() : (status >= 300 ? QStringLiteral("HTTP %1").arg(status) : r->errorString());
+    qint64 first = -1, serverSize = 0;
+    const bool rangeError = status == 416 && i.received > 0;
+    if (rangeError)
+        contentRange(r, &first, &serverSize);
     i.reply = nullptr;
     r->deleteLater();
     if (i.out) {
+        if (!i.out->flush() && ok) {
+            ok = false;
+            err = i.out->errorString();
+        }
         i.out->close();
         delete i.out;
         i.out = nullptr;
     }
+
+    if (rangeError && serverSize == i.received) {
+        // nothing left to send: the part file is already complete
+        ok = true;
+    } else if (rangeError) {
+        // the part does not belong to this file: start over (without a Range,
+        // so this cannot happen twice)
+        QFile::remove(partName(i.file));
+        if (!QFileInfo::exists(partName(i.file))) {
+            i.received = 0;
+            i.validator.clear();
+            i.state = Queued;
+            save();
+            schedule();
+            emit itemsChanged();
+            return;
+        }
+    } else if (ok && (i.received <= 0 || (i.expected > 0 && i.received != i.expected))) {
+        ok = false;
+        err = QStringLiteral("Die Übertragung ist unvollständig");
+    }
+
     if (ok) {
-        QFile::remove(i.file);
-        QFile::rename(partName(i.file), i.file);
-        i.state = Done;
-        i.total = i.received;
-        emit finished(id, i.video.value(QStringLiteral("title")).toString());
-    } else if (status == 416 && i.received > 0) {
-        // range not satisfiable: the part file is already complete
-        QFile::rename(partName(i.file), i.file);
+        // uniqueFileName() chose a free name; rename() does not overwrite
+        QFile part(partName(i.file));
+        if (!part.rename(i.file)) {
+            ok = false;
+            err = QFileInfo::exists(i.file) ? QStringLiteral("Es gibt schon eine Datei mit diesem Namen")
+                                            : part.errorString();
+        }
+    }
+    if (ok) {
         i.state = Done;
         i.total = i.received;
         emit finished(id, i.video.value(QStringLiteral("title")).toString());
@@ -405,6 +504,7 @@ void Downloads::load()
         i.total = qint64(o.value(QStringLiteral("total")).toDouble());
         i.state = o.value(QStringLiteral("state")).toInt();
         i.error = o.value(QStringLiteral("error")).toString();
+        i.validator = o.value(QStringLiteral("validator")).toString();
         i.addedAt = qint64(o.value(QStringLiteral("addedAt")).toDouble());
         if (i.id.isEmpty())
             continue;
@@ -436,6 +536,7 @@ void Downloads::save()
         o.insert(QStringLiteral("total"), double(i.total));
         o.insert(QStringLiteral("state"), i.state);
         o.insert(QStringLiteral("error"), i.error);
+        o.insert(QStringLiteral("validator"), i.validator);
         o.insert(QStringLiteral("addedAt"), double(i.addedAt));
         arr << o;
     }
