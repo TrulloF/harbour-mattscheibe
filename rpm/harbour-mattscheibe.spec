@@ -1,6 +1,6 @@
 Name:       harbour-mattscheibe
 Summary:    Live TV and Mediatheken of the German public broadcasters
-Version:    0.3.1
+Version:    0.3.2
 Release:    1
 Group:      Qt/Qt
 License:    GPLv3
