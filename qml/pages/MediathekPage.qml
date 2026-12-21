@@ -149,6 +149,7 @@ Page {
 
         delegate: VideoItem {
             video: JSON.parse(model.json)
+            resumeOnTap: model.section === "Weiterschauen"
         }
 
         footer: Item {

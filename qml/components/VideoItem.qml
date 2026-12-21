@@ -8,6 +8,7 @@ ListItem {
     id: item
 
     property var video
+    property bool resumeOnTap: false // "Weiterschauen": a tap plays, the menu has the details
 
     readonly property real position: library.revision >= 0 ? library.position(video.id) : 0
     readonly property bool watched: library.revision >= 0 && library.isWatched(video.id)
@@ -72,11 +73,21 @@ ListItem {
         }
     }
 
-    onClicked: pageStack.push(Qt.resolvedUrl("../pages/VideoPage.qml"), { video: video })
+    function showDetails() {
+        pageStack.push(Qt.resolvedUrl("../pages/VideoPage.qml"), { video: video })
+    }
+
+    onClicked: resumeOnTap ? app.playVideo(video) : showDetails()
 
     menu: Component {
         ContextMenu {
             MenuItem {
+                visible: item.resumeOnTap
+                text: "Details"
+                onClicked: item.showDetails()
+            }
+            MenuItem {
+                visible: !item.resumeOnTap
                 text: item.position > 0 ? "Weiterschauen (" + Util.clock(item.position) + ")" : "Abspielen"
                 onClicked: app.playVideo(video)
             }

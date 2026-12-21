@@ -64,4 +64,16 @@ CoverBackground {
             onTriggered: app.activePlayer.togglePause()
         }
     }
+
+    // nothing open: go on with the last started video
+    CoverActionList {
+        enabled: !hasPlayer && library.continueWatching.length > 0
+        CoverAction {
+            iconSource: "image://theme/icon-cover-play"
+            onTriggered: {
+                app.activate()
+                app.playVideo(library.continueWatching[0])
+            }
+        }
+    }
 }
