@@ -15,3 +15,6 @@ translations/*.qm
 
 # Claude Code
 .claude/
+
+# Local notes for Claude Code, not published
+CLAUDE.md

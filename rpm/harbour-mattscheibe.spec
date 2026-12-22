@@ -1,6 +1,6 @@
 Name:       harbour-mattscheibe
 Summary:    Live TV and Mediatheken of the German public broadcasters
-Version:    0.3.5
+Version:    0.3.6
 Release:    1
 Group:      Qt/Qt
 License:    GPLv3
@@ -57,6 +57,11 @@ for lib in libavcodec libavformat libavutil libavfilter libswscale libswresample
     cp -a %{mpvdeps}/lib/$lib.so.* %{buildroot}%{privlib}/
 done
 chmod 755 %{buildroot}%{privlib}/*.so.*
+
+# license texts: the app's own and those of the bundled libraries
+mkdir -p %{buildroot}%{_datadir}/%{name}/licenses
+install -m 644 -p %{src_root}/LICENSE %{buildroot}%{_datadir}/%{name}/licenses/
+cp -r %{mpvdeps}/share/licenses/. %{buildroot}%{_datadir}/%{name}/licenses/
 
 mkdir -p %{buildroot}%{_datadir}/%{name}
 cp -r %{src_root}/qml %{buildroot}%{_datadir}/%{name}/
