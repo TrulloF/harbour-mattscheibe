@@ -3,6 +3,7 @@
 #endif
 
 #include <sailfishapp.h>
+#include "appsettings.h"
 #include <QDir>
 #include <QFile>
 #include <QStandardPaths>
@@ -65,6 +66,8 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
 
     // libmpv requires the C locale for numbers
     std::setlocale(LC_NUMERIC, "C");
+    // settings file of the app, the same type in all of our dconf-free apps
+    qmlRegisterType<AppSettings>("io.github.trullof", 1, 0, "AppSettings");
     qmlRegisterType<MpvObject>("harbour.mattscheibe", 1, 0, "MpvPlayer");
     qmlRegisterUncreatableType<Downloads>("harbour.mattscheibe", 1, 0, "Downloads",
                                           QStringLiteral("use the downloads context property"));
@@ -82,6 +85,7 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
     });
 
     QScopedPointer<QQuickView> view(SailfishApp::createView());
+    view->rootContext()->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(APP_VERSION));
     view->rootContext()->setContextProperty(QStringLiteral("library"), &library);
     view->rootContext()->setContextProperty(QStringLiteral("downloads"), &downloads);
     view->rootContext()->setContextProperty(QStringLiteral("subtitles"), &subtitles);

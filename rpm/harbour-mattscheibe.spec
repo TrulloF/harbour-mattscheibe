@@ -1,6 +1,6 @@
 Name:       harbour-mattscheibe
 Summary:    Live TV and Mediatheken of the German public broadcasters
-Version:    0.3.3
+Version:    0.3.5
 Release:    1
 Group:      Qt/Qt
 License:    GPLv3
@@ -21,6 +21,7 @@ Requires:   nemo-qml-plugin-notifications-qt5
 BuildRequires:  pkgconfig(sailfishapp) >= 1.0.2
 BuildRequires:  pkgconfig(Qt5Core)
 BuildRequires:  pkgconfig(Qt5Qml)
+BuildRequires:  pkgconfig(mlite5)
 BuildRequires:  pkgconfig(Qt5Quick)
 BuildRequires:  pkgconfig(Qt5Network)
 BuildRequires:  pkgconfig(libpulse)

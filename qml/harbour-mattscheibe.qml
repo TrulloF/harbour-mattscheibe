@@ -1,6 +1,6 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
-import Nemo.Configuration 1.0
+import io.github.trullof 1.0
 import Nemo.Notifications 1.0
 import "pages"
 import "components"
@@ -14,9 +14,10 @@ ApplicationWindow {
     property string nowPlayingSubtitle: ""
     property var activePlayer: null
 
-    ConfigurationGroup {
+    // ~/.config/io.github.trullof/harbour-mattscheibe/harbour-mattscheibe.conf; dconf up to 0.3.4
+    AppSettings {
         id: settings
-        path: "/apps/harbour-mattscheibe"
+        dconfPath: "/apps/harbour-mattscheibe"
         property string quality: "normal"          // hd, normal, low
         property string downloadQuality: "normal"
         property bool hideShortClips: false        // hide trailers and clips under 5 minutes

@@ -1,6 +1,14 @@
 TARGET = harbour-mattscheibe
 
 CONFIG += sailfishapp c++11
+# AppSettings reads the old dconf settings once (MGConfItem)
+PKGCONFIG += mlite5
+
+# The version lives only in the spec (Version:). qmake runs in the build
+# engine, so it can read the spec from the source tree (shown on the About page).
+APP_VERSION = $$system("grep -m1 '^Version:' $$_PRO_FILE_PWD_/rpm/harbour-mattscheibe.spec | tr -s ' ' | cut -d' ' -f2 | tr -cd '[:alnum:].'")
+isEmpty(APP_VERSION): error("Could not read Version: from rpm/harbour-mattscheibe.spec")
+DEFINES += APP_VERSION=\\\"$$APP_VERSION\\\"
 QT += quick network
 
 QMAKE_LFLAGS += -rdynamic
@@ -15,6 +23,7 @@ LIBS += -L$$MPV_DEPS/lib -lmpv -ldl
 QMAKE_LFLAGS += -Wl,-rpath,$$MPV_LIBDIR -Wl,--disable-new-dtags -Wl,-rpath-link,$$MPV_DEPS/lib
 
 SOURCES += src/harbour-mattscheibe.cpp \
+    src/appsettings.cpp \
     src/mpvobject.cpp \
     src/downloads.cpp \
     src/library.cpp \
@@ -23,6 +32,7 @@ SOURCES += src/harbour-mattscheibe.cpp \
     src/fileops.cpp
 
 HEADERS += src/mpvobject.h \
+    src/appsettings.h \
     src/downloads.h \
     src/library.h \
     src/subtitles.h \

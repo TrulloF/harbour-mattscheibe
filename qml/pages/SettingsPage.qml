@@ -11,6 +11,13 @@ Page {
         anchors.fill: parent
         contentHeight: column.height + Theme.paddingLarge
 
+        PullDownMenu {
+            MenuItem {
+                text: "Über Mattscheibe"
+                onClicked: pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
+            }
+        }
+
         Column {
             id: column
             width: parent.width
@@ -92,24 +99,6 @@ Page {
                 description: "Trailer und Ausschnitte unter 5 Minuten erscheinen nicht in der Suche."
                 checked: settings.hideShortClips
                 onCheckedChanged: settings.hideShortClips = checked
-            }
-
-            SectionHeader { text: "Über" }
-
-            Label {
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * x
-                wrapMode: Text.Wrap
-                font.pixelSize: Theme.fontSizeExtraSmall
-                color: Theme.secondaryHighlightColor
-                textFormat: Text.StyledText
-                linkColor: Theme.highlightColor
-                onLinkActivated: Qt.openUrlExternally(link)
-                text: "Mattscheibe zeigt Live-TV und die Mediatheken der öffentlich-rechtlichen Sender.<br><br>"
-                      + "Suche: <a href='https://mediathekviewweb.de'>MediathekViewWeb</a>. "
-                      + "Senderliste, Livestreams und Programminfos: "
-                      + "<a href='https://github.com/mediathekview/zapp'>Zapp</a> (MIT-Lizenz). "
-                      + "Alle Inhalte gehören den jeweiligen Sendern."
             }
         }
 
