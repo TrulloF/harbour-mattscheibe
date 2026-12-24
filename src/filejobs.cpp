@@ -1,4 +1,5 @@
 #include "filejobs.h"
+#include <QCoreApplication>
 #include "fileops.h"
 
 #include <QDir>
@@ -167,8 +168,8 @@ FileJobs::Result FileJobs::work(const Job &job)
 
     const bool move = job.op == QLatin1String("move");
     if (isTemporary(job.folder)) {
-        r.error = QStringLiteral("Hier kann nichts dauerhaft gespeichert werden. Bitte einen Ordner darin wählen, "
-                                 "zum Beispiel „Videos“ oder „Downloads“, oder die Speicherkarte.");
+        r.error = QCoreApplication::translate("FileJobs", "Hier kann nichts dauerhaft gespeichert werden. Bitte einen Ordner darin wählen, "
+                                                          "zum Beispiel „Videos“ oder „Downloads“, oder die Speicherkarte.");
         return r;
     }
     r.ok = FileOps::transfer(job.path, job.folder, move, progress, &r.target, &r.error);
@@ -183,7 +184,7 @@ FileJobs::Result FileJobs::work(const Job &job)
         const QString as = name.startsWith(oldBase) ? newBase + name.mid(oldBase.size()) : name;
         QString target;
         if (!FileOps::transfer(c, job.folder, move, nullptr, &target, &err, as))
-            r.error = QStringLiteral("„%1“ konnte nicht mitgenommen werden: %2").arg(name, err);
+            r.error = QCoreApplication::translate("FileJobs", "„%1“ konnte nicht mitgenommen werden: %2").arg(name, err);
     }
     return r;
 }
