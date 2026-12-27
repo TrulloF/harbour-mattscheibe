@@ -75,6 +75,10 @@ Page {
         player.seek(startPosition, false)
     }
 
+    // seconds, for the buttons and the double tap
+    readonly property int skipBack: 10
+    readonly property int skipForward: 30
+
     function skip(seconds) {
         player.seekRelative(seconds)
         showControls()
@@ -221,16 +225,56 @@ Page {
         preventBlanking: page.playing
     }
 
-    // tap: controls on/off; horizontal swipe: seek (not in live TV, and not
-    // while the controls show, when the swipe is the page's back gesture)
+    // Tap: controls on/off. Double tap: left third back, right third forward,
+    // middle pause; further taps on the same side keep skipping. Live TV cannot
+    // skip, so there every tap switches the controls at once. Horizontal swipe:
+    // seek (not in live TV, and not while the controls show, when the swipe is
+    // the page's back gesture).
     SwipeSeek {
+        id: gestures
         anchors.fill: parent
         mpv: player
         seekEnabled: !page.live && !controlsVisible
         onClicked: {
             if (swiped) return
+            if (page.live || !player.seekable) {
+                toggleControls()
+            } else if (tapTimer.running) {
+                tapTimer.restart()
+                doubleTap(mouse.x)
+            } else {
+                skipSum = 0
+                doubleTapped = false
+                tapTimer.start()
+            }
+        }
+
+        property int skipSum: 0
+        property bool doubleTapped: false
+
+        function toggleControls() {
             if (controlsVisible) controlsVisible = false
             else showControls()
+        }
+
+        function doubleTap(x) {
+            doubleTapped = true
+            if (controlsVisible) hideTimer.restart()
+            if (x >= width / 3 && x <= width * 2 / 3) {
+                player.togglePause()
+                return
+            }
+            var seconds = x < width / 3 ? -page.skipBack : page.skipForward
+            // the other side starts a new count
+            skipSum = skipSum * seconds > 0 ? skipSum + seconds : seconds
+            player.seekRelative(seconds)
+            skipHint.show(skipSum)
+        }
+
+        Timer {
+            id: tapTimer
+            interval: 300
+            onTriggered: if (!gestures.doubleTapped) gestures.toggleControls()
         }
     }
 
@@ -398,12 +442,12 @@ Page {
                 width: Theme.itemSizeMedium
                 height: width
                 anchors.verticalCenter: parent.verticalCenter
-                onClicked: page.skip(-10)
+                onClicked: page.skip(-page.skipBack)
                 Label {
                     anchors.centerIn: parent
                     color: "white"
                     font.pixelSize: Theme.fontSizeMedium
-                    text: "−10"
+                    text: "−" + page.skipBack
                 }
             }
 
@@ -421,12 +465,12 @@ Page {
                 width: Theme.itemSizeMedium
                 height: width
                 anchors.verticalCenter: parent.verticalCenter
-                onClicked: page.skip(30)
+                onClicked: page.skip(page.skipForward)
                 Label {
                     anchors.centerIn: parent
                     color: "white"
                     font.pixelSize: Theme.fontSizeMedium
-                    text: "+30"
+                    text: "+" + page.skipForward
                 }
             }
         }
@@ -507,6 +551,36 @@ Page {
                 font.pixelSize: Theme.fontSizeExtraSmall
                 text: "−" + Util.clock(player.duration - (seekSlider.down ? seekSlider.value : player.position))
             }
+        }
+    }
+
+    // how far the double taps skipped, on the side that was tapped
+    Label {
+        id: skipHint
+        property bool back
+        function show(seconds) {
+            back = seconds < 0
+            text = (back ? "−" : "+") + Math.abs(seconds) + " s"
+            opacity = 1
+            skipHintTimer.restart()
+        }
+        anchors {
+            centerIn: parent
+            horizontalCenterOffset: (back ? -1 : 1) * page.width / 3
+            verticalCenterOffset: controlsVisible ? -Theme.itemSizeLarge : 0 // above the buttons
+        }
+        opacity: 0
+        visible: opacity > 0
+        color: "white"
+        style: Text.Outline
+        styleColor: "black"
+        font.pixelSize: Theme.fontSizeExtraLarge
+        font.bold: true
+        Behavior on opacity { FadeAnimation { } }
+        Timer {
+            id: skipHintTimer
+            interval: 700
+            onTriggered: skipHint.opacity = 0
         }
     }
 

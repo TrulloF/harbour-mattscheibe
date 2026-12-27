@@ -69,6 +69,43 @@ Page {
         return streamUrls[channel.id] || channel.streamUrl
     }
 
+    // Favourites first, in the order they were added, then the others in the
+    // usual order. The model holds indexes into Channels.list.
+    ListModel { id: channelModel }
+
+    function favorites() {
+        return settings.favoriteChannels.split(" ").filter(function(id) { return id.length > 0 })
+    }
+
+    function sortChannels() {
+        var ids = favorites(), order = []
+        for (var f = 0; f < ids.length; f++)
+            for (var i = 0; i < Channels.list.length; i++)
+                if (Channels.list[i].id === ids[f]) order.push({ channelIndex: i, favorite: true })
+        for (i = 0; i < Channels.list.length; i++)
+            if (ids.indexOf(Channels.list[i].id) < 0) order.push({ channelIndex: i, favorite: false })
+
+        // move the tiles instead of building the list again: it keeps its place
+        for (var to = 0; to < order.length; to++) {
+            var from = to
+            while (from < channelModel.count && channelModel.get(from).channelIndex !== order[to].channelIndex) from++
+            if (from >= channelModel.count) {
+                channelModel.insert(to, order[to])
+                continue
+            }
+            if (from !== to) channelModel.move(from, to, 1)
+            channelModel.setProperty(to, "favorite", order[to].favorite)
+        }
+    }
+
+    // position in the favourites, -1 removes
+    function setFavorite(id, position) {
+        var ids = favorites().filter(function(other) { return other !== id })
+        if (position >= 0) ids.splice(position, 0, id)
+        settings.favoriteChannels = ids.join(" ")
+        sortChannels()
+    }
+
     // refresh the clock and reload channels whose show has ended
     Timer {
         interval: 30000
@@ -104,15 +141,39 @@ Page {
             }
         }
 
-        model: Channels.list
+        model: channelModel
+
+        move: Transition { NumberAnimation { properties: "x,y"; duration: 200; easing.type: Easing.InOutQuad } }
+        moveDisplaced: Transition { NumberAnimation { properties: "x,y"; duration: 200; easing.type: Easing.InOutQuad } }
 
         delegate: ChannelTile {
-            width: grid.cellWidth
-            height: grid.cellHeight
-            channel: modelData
-            show: page.currentShow(modelData.id)
+            id: tile
+            channel: Channels.list[channelIndex]
+            favorite: model.favorite
+            show: page.currentShow(channel.id)
             progress: page.progressOf(show)
-            onClicked: app.playLive(modelData, page.streamUrl(modelData), show)
+            onClicked: app.playLive(channel, page.streamUrl(channel), show)
+
+            // delayed: the tiles move when the menu has closed
+            menu: Component {
+                ContextMenu {
+                    MenuItem {
+                        visible: !tile.favorite
+                        text: "Zu den Favoriten"
+                        onDelayedClick: page.setFavorite(tile.channel.id, page.favorites().length)
+                    }
+                    MenuItem {
+                        visible: tile.favorite && model.index > 0
+                        text: "Ganz nach vorn"
+                        onDelayedClick: page.setFavorite(tile.channel.id, 0)
+                    }
+                    MenuItem {
+                        visible: tile.favorite
+                        text: "Aus den Favoriten entfernen"
+                        onDelayedClick: page.setFavorite(tile.channel.id, -1)
+                    }
+                }
+            }
         }
 
         PullDownMenu {
@@ -143,6 +204,7 @@ Page {
     }
 
     Component.onCompleted: {
+        sortChannels()
         loadStreams()
         loadAllPrograms()
     }

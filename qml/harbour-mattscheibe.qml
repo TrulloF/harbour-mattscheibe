@@ -25,6 +25,7 @@ ApplicationWindow {
         property bool preferClearSpeech: false     // pick the "Klare Sprache" track of live streams if there is one
         property bool subtitles: false             // show subtitles (UT button in the player)
         property bool enhanceSpeech: false         // FFmpeg dialoguenhance: lift the centre (speech) of stereo sound
+        property string favoriteChannels: ""       // channel ids, separated by spaces, in the order shown
         property bool keepNotchClear: true         // black bars beside the camera notch instead of video under it
     }
 
@@ -90,4 +91,5 @@ ApplicationWindow {
     initialPage: Component { LivePage { } }
     cover: Qt.resolvedUrl("cover/CoverPage.qml")
     allowedOrientations: Orientation.All
+    _defaultPageOrientations: Orientation.All // the about page is portrait only otherwise
 }

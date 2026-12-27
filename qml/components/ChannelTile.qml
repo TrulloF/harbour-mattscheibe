@@ -3,10 +3,11 @@ import Sailfish.Silica 1.0
 import "../util.js" as Util
 
 // One live channel: coloured name plate, current show and its progress
-BackgroundItem {
+GridItem {
     id: tile
 
     property var channel
+    property bool favorite: false
     property var show: null      // current show from the Zapp backend, or null
     property real progress: 0    // 0..1 of the current show
 
@@ -73,6 +74,17 @@ BackgroundItem {
             font.bold: true
             color: "white"
             text: channel ? channel.name : ""
+        }
+
+        Icon {
+            visible: tile.favorite
+            anchors {
+                top: parent.top
+                right: parent.right
+                margins: Theme.paddingSmall
+            }
+            source: "image://theme/icon-s-favorite"
+            color: "white"
         }
 
         // region of channels that share a logo (BR Nord/Süd, NDR Hamburg, ...)
