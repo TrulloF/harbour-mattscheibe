@@ -221,9 +221,14 @@ Page {
         preventBlanking: page.playing
     }
 
-    MouseArea {
+    // tap: controls on/off; horizontal swipe: seek (not in live TV, and not
+    // while the controls show, when the swipe is the page's back gesture)
+    SwipeSeek {
         anchors.fill: parent
+        mpv: player
+        seekEnabled: !page.live && !controlsVisible
         onClicked: {
+            if (swiped) return
             if (controlsVisible) controlsVisible = false
             else showControls()
         }
@@ -366,9 +371,16 @@ Page {
             id: fillButton
             anchors {
                 right: closeButton.left
+                rightMargin: Theme.paddingLarge
                 top: closeButton.top
             }
-            icon.source: "image://theme/icon-m-scale?white"
+            // the icon shows the active mode
+            icon.source: Qt.resolvedUrl("../icons/"
+                + (player.fillMode === MpvPlayer.Crop ? "fill-crop"
+                   : player.fillMode === MpvPlayer.Stretch ? "fill-stretch"
+                   : "fill-fit") + ".svg")
+            icon.sourceSize { width: Math.round(Theme.iconSizeMedium * 1.15); height: Math.round(Theme.iconSizeMedium * 1.15) }
+            icon.color: "white"
             onClicked: {
                 player.fillMode = (player.fillMode + 1) % 3
                 fillHint.show()

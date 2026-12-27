@@ -42,6 +42,7 @@ HEADERS += src/mpvobject.h \
 DISTFILES += qml/harbour-mattscheibe.qml \
     qml/*.js \
     qml/logos/*.svg \
+    qml/icons/*.svg \
     qml/cover/CoverPage.qml \
     qml/pages/*.qml \
     qml/components/*.qml \

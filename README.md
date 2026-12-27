@@ -4,7 +4,7 @@ Live TV and the Mediatheken of the German public broadcasters on Sailfish OS (`h
 
 - Channel list with the current programme; live streams.
 - Search in the Mediatheken (via MediathekViewWeb), downloads, continue watching, bookmarks.
-- Subtitles in the Mediathek and in live TV, volume boost, picture fill modes.
+- Subtitles in the Mediathek and in live TV, volume boost, picture fill modes, swipe to seek.
 - Copy, move and delete downloads.
 
 Playback uses libmpv with its own FFmpeg, the same libraries as the video player [Flimmer](https://github.com/TrulloF/harbour-flimmer). The user interface is German only.
