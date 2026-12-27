@@ -11,7 +11,7 @@ Playback uses libmpv with its own FFmpeg, the same libraries as the video player
 
 ## Build
 
-Sailfish SDK, target `SailfishOS-5.1.0.11-aarch64`. Build Flimmer first in the same build engine: its `3rdparty/build-deps.sh` builds the libraries into `/home/mersdk/flimmer-deps/aarch64/prefix`, which Mattscheibe's package copies.
+Sailfish SDK, target `SailfishOS-5.2.0.23-aarch64`. Build Flimmer first in the same build engine: its `3rdparty/build-deps.sh` builds the libraries into `/home/mersdk/flimmer-deps/aarch64/prefix`, which Mattscheibe's package copies.
 
 ```
 sfdk build
