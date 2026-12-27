@@ -253,6 +253,7 @@ MpvObject::MpvObject(QQuickItem *parent)
     opt("sub-scale-by-window", "no");
     opt("sub-use-margins", "no");
     opt("sub-ass-force-margins", "no");
+    // (setFillMode() turns both on while the picture is cropped.)
     opt("sub-font-size", "52");
     opt("sub-border-size", "3");
 
@@ -520,6 +521,11 @@ void MpvObject::setFillMode(FillMode mode)
     m_fillMode = mode;
     setOption(QStringLiteral("keepaspect"), mode != Stretch);
     setOption(QStringLiteral("panscan"), mode == Crop ? 1.0 : 0.0);
+    // A cropped picture ends outside the screen, and subtitles placed relative
+    // to it would too: place them relative to the screen then. Flimmer's
+    // 3rdparty/mpv-patches keep the text size and image subtitles right.
+    setOption(QStringLiteral("sub-use-margins"), mode == Crop);
+    setOption(QStringLiteral("sub-ass-force-margins"), mode == Crop);
     emit fillModeChanged();
 }
 
