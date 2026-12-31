@@ -1,5 +1,6 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
+import "../components"
 import "../util.js" as Util
 
 Page {
@@ -38,6 +39,13 @@ Page {
             readonly property real total: downloads.progressTick >= 0 ? downloads.total(entry.id) : 0
             readonly property real progress: total > 0 ? received / total : 0
             contentHeight: column.height + 2 * Theme.paddingMedium
+
+            CountdownRow {
+                countdowns: fileActions.countdowns
+                owner: page
+                path: entry.file
+                target: item.contentItem
+            }
 
             Column {
                 id: column

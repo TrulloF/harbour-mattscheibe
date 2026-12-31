@@ -9,7 +9,7 @@ import Sailfish.Pickers 1.0
 Item {
     id: actions
 
-    property var bars: []          // deletions still counting down
+    property alias countdowns: countdowns // deletions still counting down
     property var pendingPages: []  // pushed once the page stack is idle
 
     // op: copy, move, delete; target: the new path after copy and move
@@ -25,38 +25,25 @@ Item {
     }
 
     // Deletes path after the remorse time, the only safety net: there is no dialog
-    // before it. Every deletion has its own bar and time; the bars stack from top to
-    // bottom. action replaces the plain deletion where the app has more to clean up.
+    // before it. A CountdownRow in the row of the file shows the time. action
+    // replaces the plain deletion where the app has more to clean up.
     function remove(page, path, name, action) {
-        var mine = bars.filter(function(b) { return b.owner === page })
-        var slot = 0
-        for (var i = 0; i < mine.length; ++i) {
-            if (path === mine[i].path || path.indexOf(mine[i].path + "/") === 0) {
-                Notices.show("Wird schon gelöscht", Notice.Short, Notice.Bottom)
-                return
-            }
-            slot = Math.max(slot, mine[i].slot + 1)
+        if (countdowns.covers(path)) {
+            Notices.show("Wird schon gelöscht", Notice.Short, Notice.Bottom)
+            return
         }
-        var bar = barComponent.createObject(page, {
-            owner: page, path: path, slot: slot,
-            action: action || function() { fileJobs.remove(path) }
-        })
-        bars = bars.concat([bar])
-        bar.execute("Lösche „%1“".arg(name || nameOf(path)))
-    }
-
-    // The bars move up when one above them is gone, but never under a finger:
-    // the tap that saves a file would miss its bar.
-    function restack() {
-        if (bars.some(function(b) { return b.down }))
-            return // onDownChanged comes back here
-        for (var i = 0; i < bars.length; ++i)
-            bars[i].slot = i
+        countdowns.start(page, path, "Lösche „%1“".arg(name || nameOf(path)),
+                         action || function() { fileJobs.remove(path) }, !action)
     }
 
     function pushWhenIdle(component, properties) {
         pendingPages = pendingPages.concat([{ component: component, properties: properties || {} }])
         idleTimer.start()
+    }
+
+    Countdowns {
+        id: countdowns
+        onAborted: Notices.show("Löschen abgebrochen", Notice.Short, Notice.Bottom)
     }
 
     Timer {
@@ -88,6 +75,8 @@ Item {
         target: fileJobs
         onChanged: if (fileJobs.busy && fileJobs.op && fileJobs.op !== "delete") progressTimer.restart()
         onFinished: {
+            if (op === "delete")
+                countdowns.finish(path)
             if (!ok) {
                 actions.pushWhenIdle(messageComponent, { title: "Fehler", message: error })
                 return
@@ -114,59 +103,6 @@ Item {
             title: move ? "Verschieben nach" : "Kopieren nach"
             dialogTitle: move ? "Verschieben" : "Kopieren"
             onSelectedPathChanged: if (selectedPath) fileJobs.transfer(source, selectedPath, move, companions)
-        }
-    }
-
-    Component {
-        id: barComponent
-        RemorsePopup {
-            id: bar
-            property Item owner
-            property string path
-            property var action
-            property int slot
-            property real place: slot
-            property bool started
-            property bool due
-
-            // Silica calls this when the time is up or the bar is swiped away. When the
-            // page is left or the app closes it executes without it: that must not delete.
-            function _trigger() {
-                due = true
-                trigger()
-            }
-
-            function forget() {
-                actions.bars = actions.bars.filter(function(b) { return b !== bar })
-                actions.restack()
-            }
-
-            Behavior on place { NumberAnimation { duration: 200; easing.type: Easing.InOutQuad } }
-            transform: Translate { y: bar.place * (bar.height + Theme.paddingSmall) }
-            opacity: state === "inactive" ? 0 : 1
-            Behavior on opacity { FadeAnimation { duration: 150 } }
-
-            onDownChanged: if (!down) actions.restack()
-            onTriggered: {
-                if (due)
-                    action()
-                else if (owner && actions.bars[0] === bar)
-                    Notices.show("Löschen abgebrochen", Notice.Short, Notice.Bottom)
-            }
-            onStateChanged: {
-                if (state === "active") {
-                    started = true
-                } else if (state === "" && started) {
-                    forget()
-                    destroy()
-                }
-            }
-            Component.onDestruction: {
-                forget()
-                // overlapping bars each remember it as hidden
-                if (owner && actions.bars.length === 0)
-                    owner.showNavigationIndicator = true
-            }
         }
     }
 

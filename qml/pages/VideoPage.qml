@@ -1,5 +1,6 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
+import "../components"
 import "../util.js" as Util
 
 Page {
@@ -110,29 +111,47 @@ Page {
                     width: parent.width
                     spacing: Theme.paddingSmall
 
-                    ButtonLayout {
-                        Button {
-                            text: {
-                                switch (page.downloadState) {
-                                case 0:
-                                case 1: return "Download anhalten"
-                                case 2: return "Download löschen"
-                                case 3:
-                                case 4: return "Download fortsetzen"
-                                default: return "Herunterladen" + (video.size ? " (" + Util.size(video.size) + ")" : "")
+                    // the countdown of a deletion covers the button
+                    Item {
+                        width: parent.width
+                        height: Math.max(downloadButton.height, Theme.itemSizeSmall)
+
+                        Item {
+                            id: downloadArea
+                            anchors.fill: parent
+
+                                ButtonLayout {
+                                    id: downloadButton
+                                    Button {
+                                        text: {
+                                            switch (page.downloadState) {
+                                            case 0:
+                                            case 1: return "Download anhalten"
+                                            case 2: return "Download löschen"
+                                            case 3:
+                                            case 4: return "Download fortsetzen"
+                                            default: return "Herunterladen" + (video.size ? " (" + Util.size(video.size) + ")" : "")
+                                            }
+                                        }
+                                        onClicked: {
+                                            switch (page.downloadState) {
+                                            case 0:
+                                            case 1: downloads.pause(video.id); break
+                                            case 2: fileActions.remove(page, video.id, video.title,
+                                                                      function() { downloads.remove(video.id) }); break
+                                            case 3:
+                                            case 4: downloads.resume(video.id); break
+                                            default: app.startDownload(video, page.quality)
+                                            }
+                                        }
+                                    }
                                 }
-                            }
-                            onClicked: {
-                                switch (page.downloadState) {
-                                case 0:
-                                case 1: downloads.pause(video.id); break
-                                case 2: fileActions.remove(page, downloads.localFile(video.id) || video.id, video.title,
-                                                          function() { downloads.remove(video.id) }); break
-                                case 3:
-                                case 4: downloads.resume(video.id); break
-                                default: app.startDownload(video, page.quality)
-                                }
-                            }
+                        }
+                        CountdownRow {
+                            countdowns: fileActions.countdowns
+                            owner: page
+                            path: video.id
+                            target: downloadArea
                         }
                     }
 
