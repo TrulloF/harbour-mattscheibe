@@ -247,6 +247,9 @@ MpvObject::MpvObject(QQuickItem *parent)
     // Subtitles
     opt("sub-auto", "fuzzy");
     opt("sub-codepage", "auto");
+    // Also read the subtitle that is already on at the seek target, for every
+    // kind of seek (limited by an mpv patch, see Flimmer's 3rdparty/mpv-patches).
+    opt("demuxer-mkv-subtitle-preroll", "yes");
     // Size and place subtitles relative to the video, not the window: in
     // portrait the window is much taller than the picture, which would make
     // the font huge and put the text at the bottom of the screen.
